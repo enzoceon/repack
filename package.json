@@ -11,7 +11,7 @@
     "build:electron": "esbuild src/main/main.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/main/main.js && esbuild src/preload/preload.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/preload/preload.js",
     "build": "npm run build:renderer && npm run build:electron",
     "test": "vitest run",
-    "dist": "npm run build && electron-builder --win portable"
+    "dist": "npm run build && electron-builder --win portable && node -e \"const fs=require('fs'); const path=require('path'); const dest=path.resolve('..', 'repack1.4.0.exe'); fs.copyFileSync(path.resolve('release', 'repack1.4.0.exe'), dest); console.log('Copied latest binary to Desktop: ' + dest);\""
   },
   "build": {
     "appId": "com.repack.desktop",
