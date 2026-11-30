@@ -227,7 +227,7 @@ If REPACK saved your workspace, helped you effortlessly migrate to a new machine
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on_GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=0A101D)](https://github.com/sponsors/enzoceon)
 &nbsp;
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black&labelColor=0A101D)](https://buymeacoffee.com/enzoceon)
+[![PayPal](https://img.shields.io/badge/Donate_via_PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white&labelColor=0A101D)](https://paypal.me/enzoceon)
 &nbsp;
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white&labelColor=0A101D)](https://ko-fi.com/enzoceon)
 &nbsp;
