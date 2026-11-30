@@ -1,0 +1,267 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Settings,
+  ShieldCheck,
+  Moon,
+  Sun,
+  Laptop,
+  FolderMinus,
+  Lock,
+  Layers,
+  Heart,
+  Check,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+} from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { CustomSwitch } from '../ui/CustomSwitch';
+
+export const SettingsTab: React.FC = () => {
+  const { theme, setTheme, isDark } = useTheme();
+  const [warnSensitive, setWarnSensitive] = useState(true);
+  const [smartSkipNodeModules, setSmartSkipNodeModules] = useState(true);
+  const [zoomLevel, setZoomLevel] = useState<number>(() => {
+    try {
+      const z = localStorage.getItem('repack_zoom');
+      return z ? parseFloat(z) : 1;
+    } catch {
+      return 1;
+    }
+  });
+
+  React.useEffect(() => {
+    const handleZoomUpdate = (e: any) => {
+      if (e.detail) setZoomLevel(e.detail);
+    };
+    window.addEventListener('repack-zoom-changed', handleZoomUpdate);
+    return () => window.removeEventListener('repack-zoom-changed', handleZoomUpdate);
+  }, []);
+
+  const defaultIgnorePatterns = [
+    'node_modules',
+    'target',
+    '.cache',
+    '__pycache__',
+    'bin',
+    'obj',
+    '.gradle',
+    '.next',
+    'vendor',
+    'AppData\\Local\\Temp',
+    '$Recycle.Bin',
+    'System Volume Information',
+  ];
+
+  const handleZoomChange = (delta: number) => {
+    const newZoom = Math.min(1.5, Math.max(0.7, Math.round((zoomLevel + delta) * 100) / 100));
+    setZoomLevel(newZoom);
+    try {
+      (document.body.style as any).zoom = newZoom;
+      localStorage.setItem('repack_zoom', newZoom.toString());
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleResetZoom = () => {
+    setZoomLevel(1);
+    try {
+      (document.body.style as any).zoom = 1;
+      localStorage.setItem('repack_zoom', '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      className="flex-1 overflow-y-auto p-8 space-y-6"
+    >
+      {/* Top Header */}
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center space-x-2.5">
+          <Settings className="w-6 h-6 text-cyan-500 dark:text-cyan-400 stroke-[2.2]" />
+          <span>Application Settings & Preferences</span>
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Real dual-theme mode, UI scaling, scanning performance, and security rules.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Appearance & Theme (100% Real, Working) */}
+        <div className="surface-card rounded-2xl p-6 space-y-4">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center space-x-2">
+            <Sun className="w-4 h-4 text-cyan-500 dark:text-cyan-400 stroke-[2]" />
+            <span>Theme & Visual Mode</span>
+          </h2>
+
+          <div className="grid grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              className={`p-3.5 rounded-xl border flex flex-col items-center space-y-2 transition-all ${
+                theme === 'dark'
+                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-600 dark:text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
+                  : 'bg-slate-100 dark:bg-[#080C13] border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Moon className="w-5 h-5" />
+              <span className="text-xs font-semibold">Dark Obsidian</span>
+              {theme === 'dark' && <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 font-bold">Active</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              className={`p-3.5 rounded-xl border flex flex-col items-center space-y-2 transition-all ${
+                theme === 'light'
+                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-600 dark:text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
+                  : 'bg-slate-100 dark:bg-[#080C13] border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Sun className="w-5 h-5" />
+              <span className="text-xs font-semibold">Pure Light</span>
+              {theme === 'light' && <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 font-bold">Active</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme('system')}
+              className={`p-3.5 rounded-xl border flex flex-col items-center space-y-2 transition-all ${
+                theme === 'system'
+                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-600 dark:text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
+                  : 'bg-slate-100 dark:bg-[#080C13] border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Laptop className="w-5 h-5" />
+              <span className="text-xs font-semibold">Windows Sync</span>
+              {theme === 'system' && <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 font-bold">Active</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* UI Zoom Scaling */}
+        <div className="surface-card rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center space-x-2">
+              <ZoomIn className="w-4 h-4 text-cyan-500 dark:text-cyan-400 stroke-[2]" />
+              <span>Display Scaling & Zoom</span>
+            </h2>
+            <span className="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400">
+              {Math.round(zoomLevel * 100)}%
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Adjust the UI scaling to fit your display resolution. Keyboard shortcuts <code className="text-cyan-600 dark:text-cyan-400 font-mono">Ctrl + Plus</code>, <code className="text-cyan-600 dark:text-cyan-400 font-mono">Ctrl + Minus</code>, and <code className="text-cyan-600 dark:text-cyan-400 font-mono">Ctrl + 0</code> work globally.
+          </p>
+
+          <div className="flex items-center space-x-2 pt-1">
+            <button
+              type="button"
+              onClick={() => handleZoomChange(-0.05)}
+              className="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-[#0C121D] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/[0.08] text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+              <span>Zoom Out</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetZoom}
+              className="py-2 px-3 rounded-xl bg-slate-100 dark:bg-[#0C121D] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/[0.08] text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors"
+              title="Reset Zoom to 100%"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>100%</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleZoomChange(0.05)}
+              className="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-[#0C121D] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/[0.08] text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span>Zoom In</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Security & Data Protection Rules (Custom Switches) */}
+        <div className="surface-card rounded-2xl p-6 space-y-4">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center space-x-2">
+            <Lock className="w-4 h-4 text-cyan-500 dark:text-cyan-400 stroke-[2]" />
+            <span>Security & Data Protection</span>
+          </h2>
+
+          <div className="space-y-4">
+            <CustomSwitch
+              checked={warnSensitive}
+              onChange={setWarnSensitive}
+              label="Credential & Secret Detection"
+              description="Automatically detects .env, id_rsa, *.pem, and API credentials with amber alert badges."
+            />
+
+            <CustomSwitch
+              checked={smartSkipNodeModules}
+              onChange={setSmartSkipNodeModules}
+              label="Smart Dependency Pruning"
+              description="Exclude auto-regenerable build artifacts (node_modules, target, .cache) to prevent archive bloat."
+            />
+          </div>
+        </div>
+
+        {/* Default Exclusion Directory Presets */}
+        <div className="surface-card rounded-2xl p-6 space-y-3">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center space-x-2">
+            <FolderMinus className="w-4 h-4 text-cyan-500 dark:text-cyan-400 stroke-[2]" />
+            <span>Default Exclusion Presets</span>
+          </h2>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            {defaultIgnorePatterns.map((pat) => (
+              <span
+                key={pat}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-300 dark:border-white/[0.08] text-xs font-mono text-slate-700 dark:text-slate-300"
+              >
+                {pat}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* About REPACK Product Card (Featuring Official Logo) */}
+        <div className="surface-card rounded-2xl p-6 space-y-3.5 lg:col-span-2">
+          <div className="flex items-center space-x-3.5">
+            <img
+              src="./logo.png"
+              alt="REPACK Logo"
+              className="w-12 h-12 object-contain drop-shadow-[0_4px_12px_rgba(6,182,212,0.5)]"
+            />
+            <div>
+              <h3 className="font-extrabold text-slate-900 dark:text-white text-base tracking-tight">REPACK</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Pack Once. Restore Anywhere.</p>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl font-normal">
+            A premium, production-grade Windows desktop application designed to capture, organize, package, and preserve a user's working environment into one portable, self-explanatory ZIP archive equipped with autonomous AI reconstruction protocols.
+          </p>
+
+          <div className="flex items-center space-x-4 pt-2 text-xs text-slate-500 font-mono">
+            <span>Version: 1.3.0 Stable</span>
+            <span>Platform: Windows Desktop (x64)</span>
+            <span>Theme Engine: Dynamic Dual-Theme</span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+};

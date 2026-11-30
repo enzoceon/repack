@@ -1,0 +1,66 @@
+{
+  "name": "repack",
+  "version": "1.3.0",
+  "description": "REPACK - Pack Once. Restore Anywhere. Intelligent System Backup & AI-Assisted Restoration Software",
+  "main": "dist-electron/main/main.js",
+  "author": "REPACK Team",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build:renderer": "vite build",
+    "build:electron": "esbuild src/main/main.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/main/main.js && esbuild src/preload/preload.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist-electron/preload/preload.js",
+    "build": "npm run build:renderer && npm run build:electron",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.repack.desktop",
+    "productName": "repack1.3.0",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "repack1.3.0.exe"
+    }
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.4.7",
+    "lucide-react": "^1.16.0",
+    "tailwind-merge": "^3.0.2",
+    "yauzl": "^3.2.0"
+  },
+  "devDependencies": {
+    "@types/archiver": "^6.0.3",
+    "@types/node": "^22.13.1",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@types/yauzl": "^3.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "32.3.3",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.12",
+    "postcss": "^8.5.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  }
+}
