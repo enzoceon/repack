@@ -33,6 +33,17 @@
     touch-action: pan-x pan-y;
   }
 
+  /* Logo & Brand Asset Protection: Disable drag-and-drop & selection */
+  img, svg, [data-protected-logo="true"] {
+    -webkit-user-drag: none;
+    user-drag: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: -0.011em;

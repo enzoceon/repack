@@ -53,12 +53,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: [0.8, 1.05, 1], opacity: 1 }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="relative mb-6"
+          className="relative mb-6 select-none pointer-events-none"
         >
           <img
             src="./logo.png"
             alt="REPACK"
-            className="w-28 h-28 object-contain drop-shadow-[0_10px_35px_rgba(6,182,212,0.5)]"
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
+            onContextMenu={(e) => e.preventDefault()}
+            data-protected-logo="true"
+            className="w-28 h-28 object-contain drop-shadow-[0_10px_35px_rgba(6,182,212,0.5)] select-none pointer-events-none"
           />
         </motion.div>
 

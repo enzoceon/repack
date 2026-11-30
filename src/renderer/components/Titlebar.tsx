@@ -24,11 +24,15 @@ export const Titlebar: React.FC<TitlebarProps> = () => {
   return (
     <header className="h-10 w-full bg-slate-100/90 dark:bg-[#080C13]/90 hairline-b flex items-center justify-between px-3 select-none titlebar-drag z-50 backdrop-blur-xl">
       {/* Brand & User 3D Logo */}
-      <div className="flex items-center space-x-2.5 titlebar-nodrag">
+      <div className="flex items-center space-x-2.5 titlebar-nodrag select-none">
         <img
           src="./logo.png"
           alt="REPACK Logo"
-          className="w-5 h-5 object-contain drop-shadow-[0_2px_6px_rgba(6,182,212,0.4)]"
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+          onContextMenu={(e) => e.preventDefault()}
+          data-protected-logo="true"
+          className="w-5 h-5 object-contain drop-shadow-[0_2px_6px_rgba(6,182,212,0.4)] select-none pointer-events-none"
         />
         <span className="font-extrabold text-xs tracking-wider text-slate-900 dark:text-white uppercase font-sans">
           REPACK

@@ -238,12 +238,16 @@ export const SettingsTab: React.FC = () => {
         </div>
 
         {/* About REPACK Product Card (Featuring Official Logo) */}
-        <div className="surface-card rounded-2xl p-6 space-y-3.5 lg:col-span-2">
+        <div className="surface-card rounded-2xl p-6 space-y-3.5 lg:col-span-2 select-none">
           <div className="flex items-center space-x-3.5">
             <img
               src="./logo.png"
               alt="REPACK Logo"
-              className="w-12 h-12 object-contain drop-shadow-[0_4px_12px_rgba(6,182,212,0.5)]"
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              data-protected-logo="true"
+              className="w-12 h-12 object-contain drop-shadow-[0_4px_12px_rgba(6,182,212,0.5)] select-none pointer-events-none"
             />
             <div>
               <h3 className="font-extrabold text-slate-900 dark:text-white text-base tracking-tight">REPACK</h3>

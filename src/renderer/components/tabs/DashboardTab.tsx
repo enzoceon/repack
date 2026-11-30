@@ -91,14 +91,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
 
           {/* 3D Brand Logo Highlight */}
-          <div className="flex-shrink-0 flex items-center justify-center p-2">
+          <div className="flex-shrink-0 flex items-center justify-center p-2 select-none">
             <motion.img
               initial={{ scale: 0.9 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.4 }}
               src="./logo.png"
               alt="REPACK Flagship Mark"
-              className="w-32 h-32 object-contain"
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              data-protected-logo="true"
+              className="w-32 h-32 object-contain select-none pointer-events-none"
             />
           </div>
         </div>
