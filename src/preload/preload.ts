@@ -51,6 +51,7 @@ export const electronApi = {
   selectArchiveFile: () => ipcRenderer.invoke('dialog:select-archive-file'),
   openPath: (pathStr: string) => ipcRenderer.invoke('shell:open-path', pathStr),
   showItemInFolder: (pathStr: string) => ipcRenderer.invoke('shell:show-item-in-folder', pathStr),
+  openExternal: (url: string) => ipcRenderer.invoke('shell:open-external', url),
 
   // Window Controls
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),

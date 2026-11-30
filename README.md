@@ -24,7 +24,7 @@
 
 <br/>
 
-**[⚡ Overview](#-overview) &nbsp;•&nbsp; [✨ Key Features](#-features--capabilities) &nbsp;•&nbsp; [⚙️ Motion Pipeline](#%EF%B8%8F-autonomous-pipeline) &nbsp;•&nbsp; [📥 Download](#-download--system-requirements) &nbsp;•&nbsp; [🤖 AI Protocols](#-the-ai-restoration-protocol) &nbsp;•&nbsp; [💖 Support Dev](#-support-the-developer) &nbsp;•&nbsp; [🛠️ Stack](#%EF%B8%8F-technology-stack)**
+**[⚡ About & Overview](#-about-repack--overview) &nbsp;•&nbsp; [✨ Key Features](#-features--capabilities) &nbsp;•&nbsp; [⚙️ Motion Pipeline](#%EF%B8%8F-autonomous-pipeline) &nbsp;•&nbsp; [📥 Download](#-download--system-requirements) &nbsp;•&nbsp; [🤖 AI Protocols](#-the-ai-restoration-protocol) &nbsp;•&nbsp; [💖 Support Dev](#-support-the-developer) &nbsp;•&nbsp; [🛠️ Stack](#%EF%B8%8F-technology-stack)**
 
 <br/>
 
@@ -34,17 +34,28 @@
 
 <br/>
 
-## ⚡ Overview
+<span id="overview"></span>
 
-> **You've spent years curating your local system:** dozens of repos across multiple drives, SSH keypairs, `.env` configs, API credentials, Docker topologies, VS Code workspaces, customized tools, and personal libraries.
+## ⚡ About REPACK & Overview
+
+> **You've spent years curating your local development machine:** dozens of repositories across multiple NVMe drives, SSH and GPG keypairs, `.env` configurations, API tokens, Docker topologies, VS Code settings, custom command-line utilities, and deeply nested workspace trees.
 > 
-> **When migrating to a new PC, standard backup utilities fail you.** They treat files as dumb bytes — blindly copying gigantic `node_modules` folders, losing the original absolute paths, leaving behind secret configurations, and forcing you into days of manual reconfiguration.
+> **When migrating to a new PC or recovering from system failure, conventional backup tools fail completely.** They treat your system as a flat pile of raw bytes — blindly churning through tens of gigabytes of disposable `node_modules` and compiler caches, stripping absolute path hierarchies, silently skipping sensitive credential files, and leaving you with days of tedious, error-prone manual environment setup.
 
-**REPACK changes the game.**
+<br/>
 
-It is an **autonomous environment engine** designed from the ground up for Windows developers and power users. With its **v1.4.0 Zero-Crash Architecture**, REPACK indexes your mounted storage volumes, maps your Windows user libraries, detects 12+ modern project stacks, shields sensitive credentials, streams files directly into a compact ZIP with real-time SHA-256 verification, and injects **authoritative LLM directives**.
+### 🎯 The REPACK Paradigm
 
-When moving to any machine, open the built-in **Restoration Studio** or simply pass the archive's `AI_RESTORE_PROMPT.md` to **ChatGPT, Claude, Gemini, or Copilot** — the AI reads the manifest, understands your exact directory hierarchy, and reconstructs your entire digital world.
+**REPACK is an autonomous Windows workstation environment preservation engine** engineered specifically for software developers, DevOps practitioners, and power users. Instead of dumb file copying, REPACK snapshots the true semantic state of your working environment:
+
+1. **Zero-Crash Multi-Drive Indexing:** Discovers and maps directories across all local and external Windows storage drives (`C:`, `D:`, `E:`), intelligently detecting circular NTFS junctions and symlink loops.
+2. **Deterministic Artifact Pruning:** Automatically detects 12+ modern programming language stacks (Node.js, Python, Rust, Go, Flutter, .NET, Java, C++, Docker) and strips disposable dependencies (`node_modules`, `target`, `bin/obj`, `.gradle`) so your backups remain featherlight.
+3. **Secret Shield & Security Heuristics:** Proactively identifies and alerts you to sensitive credentials (`.env`, SSH keys, `.pem`, `.pfx`, cloud secrets) with configurable exclusion or preservation controls.
+4. **Flat-RAM Streaming Compression:** Employs constant-memory stream deflation pipelines with concurrent in-flight SHA-256 cryptographic checksum calculation — generating rock-solid archives without system memory pressure.
+5. **Dual Autonomous Rebuilding Pathways:**
+   - **Native Restoration Studio:** Open the archive on any Windows machine to visually inspect contents, remap drive letters, normalize user profiles, and restore with granular collision prevention.
+   - **Autonomous LLM Directives:** Feed the generated `AI_RESTORE_PROMPT.md` and `RESTORE_MANIFEST.json` into **ChatGPT, Claude, Gemini, or Copilot** — the AI agent reads the exact directory schema and reconstructs your entire developer environment autonomously.
+6. **100% Offline & Private:** Zero cloud telemetry, zero remote servers, zero account sign-ins. Your source code and credentials never leave your machine.
 
 <br/>
 

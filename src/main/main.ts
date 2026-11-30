@@ -39,6 +39,14 @@ function createWindow() {
   // Prevent pinch-to-zoom on touchscreen/precision touchpads (native Windows apps zoom only on Ctrl+/Ctrl-)
   mainWindow.webContents.setVisualZoomLevelLimits(1, 1);
 
+  // Open external web links in the user's default browser
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https:') || url.startsWith('http:') || url.startsWith('mailto:')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -171,4 +179,12 @@ ipcMain.handle('shell:open-path', async (_, pathStr: string) => {
 ipcMain.handle('shell:show-item-in-folder', async (_, pathStr: string) => {
   shell.showItemInFolder(pathStr);
   return true;
+});
+
+ipcMain.handle('shell:open-external', async (_, url: string) => {
+  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:'))) {
+    await shell.openExternal(url);
+    return true;
+  }
+  return false;
 });
