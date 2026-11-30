@@ -15,6 +15,8 @@
 [![React](https://img.shields.io/badge/React-19.0-61DAFB.svg?logo=react&logoColor=black)](#)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC.svg?logo=tailwind-css&logoColor=white)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Download](https://img.shields.io/badge/Download-v1.3.0-00C853.svg?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/enzoceon/repack/releases/download/v1.3.0/repack1.3.0.exe)
+[![GitHub Release](https://img.shields.io/github/v/release/enzoceon/repack?style=flat-square&color=06B6D4)](https://github.com/enzoceon/repack/releases)
 
 </div>
 
