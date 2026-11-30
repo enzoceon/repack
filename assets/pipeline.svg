@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="100%" height="220">
+  <defs>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090E17" />
+    </linearGradient>
+
+    <linearGradient id="pipeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="50%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+
+    <filter id="pipeGlow">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <style>
+      @keyframes flowData {
+        0% { stroke-dashoffset: 48; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes pulseGlowNode {
+        0%, 100% { filter: drop-shadow(0 0 4px rgba(6, 182, 212, 0.4)); }
+        50% { filter: drop-shadow(0 0 12px rgba(6, 182, 212, 0.85)); }
+      }
+      @keyframes pulseArchive {
+        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.5)); }
+        50% { transform: scale(1.02); filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.9)); }
+      }
+
+      .cable-stream {
+        stroke-dasharray: 8 6;
+        animation: flowData 1.2s linear infinite;
+      }
+      .node-pulse {
+        animation: pulseGlowNode 3s ease-in-out infinite;
+      }
+      .archive-node {
+        transform-origin: 672px 110px;
+        animation: pulseArchive 2.5s ease-in-out infinite;
+      }
+    </style>
+  </defs>
+
+  <!-- Flow Connecting Pipeline Cables Behind Cards -->
+  <g>
+    <!-- Background Rail Lines -->
+    <line x1="160" y1="110" x2="800" y2="110" stroke="#1E293B" stroke-width="6" stroke-linecap="round" />
+    <!-- Active Animated Glowing Data Stream -->
+    <line x1="160" y1="110" x2="800" y2="110" stroke="url(#pipeGrad)" stroke-width="2.5" class="cable-stream" filter="url(#pipeGlow)" />
+  </g>
+
+  <!-- STAGE 1: SCAN & DISCOVERY -->
+  <g transform="translate(20, 35)" class="node-pulse">
+    <rect width="160" height="150" rx="12" fill="url(#cardGrad)" stroke="#0E7490" stroke-width="1.5" />
+    <rect x="0" y="0" width="160" height="4" rx="2" fill="#06B6D4" />
+    <circle cx="28" cy="28" r="14" fill="#0c2336" stroke="#06B6D4" stroke-width="1.2" />
+    <text x="28" y="33" fill="#22D3EE" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="800" text-anchor="middle">01</text>
+    <text x="50" y="32" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">SCAN</text>
+
+    <text x="14" y="68" fill="#38BDF8" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">DRIVE DISCOVERY</text>
+    <text x="14" y="86" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">C:, D:, E: logical disks</text>
+    <text x="14" y="104" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Windows libraries</text>
+    <text x="14" y="122" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">12+ Dev stacks</text>
+    <rect x="14" y="132" width="75" height="12" rx="3" fill="#0c2336" />
+    <text x="51.5" y="141" fill="#67E8F9" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" text-anchor="middle">AUTO-DETECT</text>
+  </g>
+
+  <!-- STAGE 2: FILTER & SHIELD -->
+  <g transform="translate(208, 35)" class="node-pulse">
+    <rect width="160" height="150" rx="12" fill="url(#cardGrad)" stroke="#1E3A8A" stroke-width="1.5" />
+    <rect x="0" y="0" width="160" height="4" rx="2" fill="#3B82F6" />
+    <circle cx="28" cy="28" r="14" fill="#172554" stroke="#3B82F6" stroke-width="1.2" />
+    <text x="28" y="33" fill="#60A5FA" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="800" text-anchor="middle">02</text>
+    <text x="50" y="32" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">SHIELD</text>
+
+    <text x="14" y="68" fill="#60A5FA" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">SECRET DETECTION</text>
+    <text x="14" y="86" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Flag .env, SSH, keys</text>
+    <text x="14" y="104" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Skip node_modules</text>
+    <text x="14" y="122" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Category tagging</text>
+    <rect x="14" y="132" width="68" height="12" rx="3" fill="#172554" />
+    <text x="48" y="141" fill="#93C5FD" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" text-anchor="middle">PROTECTED</text>
+  </g>
+
+  <!-- STAGE 3: STREAM PACKAGER -->
+  <g transform="translate(396, 35)" class="node-pulse">
+    <rect width="160" height="150" rx="12" fill="url(#cardGrad)" stroke="#0E7490" stroke-width="1.5" />
+    <rect x="0" y="0" width="160" height="4" rx="2" fill="#22D3EE" />
+    <circle cx="28" cy="28" r="14" fill="#083344" stroke="#22D3EE" stroke-width="1.2" />
+    <text x="28" y="33" fill="#67E8F9" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="800" text-anchor="middle">03</text>
+    <text x="50" y="32" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">STREAM</text>
+
+    <text x="14" y="68" fill="#22D3EE" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">STREAMING ZIP</text>
+    <text x="14" y="86" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Flat RAM footprint</text>
+    <text x="14" y="104" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">SHA-256 in stream</text>
+    <text x="14" y="122" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Multi-drive trees</text>
+    <rect x="14" y="132" width="75" height="12" rx="3" fill="#083344" />
+    <text x="51.5" y="141" fill="#A5F3FC" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" text-anchor="middle">ZERO-BUFFER</text>
+  </g>
+
+  <!-- STAGE 4: AUTONOMOUS ARCHIVE -->
+  <g transform="translate(584, 35)" class="archive-node">
+    <rect width="176" height="150" rx="12" fill="#0e1329" stroke="#7C3AED" stroke-width="2" />
+    <rect x="0" y="0" width="176" height="4" rx="2" fill="#A855F7" />
+    <circle cx="28" cy="28" r="14" fill="#2e1065" stroke="#A855F7" stroke-width="1.2" />
+    <text x="28" y="33" fill="#D8B4FE" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="800" text-anchor="middle">04</text>
+    <text x="50" y="32" fill="#FAF5FF" font-family="-apple-system, sans-serif" font-size="13" font-weight="800">REPACK ZIP</text>
+
+    <text x="14" y="68" fill="#C084FC" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">SELF-DOCUMENTING</text>
+    <text x="14" y="86" fill="#DDD6FE" font-family="-apple-system, sans-serif" font-size="11">• RESTORE_MANIFEST</text>
+    <text x="14" y="104" fill="#DDD6FE" font-family="-apple-system, sans-serif" font-size="11">• AI_RESTORE_PROMPT</text>
+    <text x="14" y="122" fill="#DDD6FE" font-family="-apple-system, sans-serif" font-size="11">• FILE_INTEGRITY.json</text>
+    <rect x="14" y="132" width="85" height="12" rx="3" fill="#3B0764" />
+    <text x="56.5" y="141" fill="#E9D5FF" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" text-anchor="middle">LLM-READY CORE</text>
+  </g>
+
+  <!-- STAGE 5: RECONSTRUCTION -->
+  <g transform="translate(780, 35)" class="node-pulse">
+    <rect width="160" height="150" rx="12" fill="url(#cardGrad)" stroke="#059669" stroke-width="1.5" />
+    <rect x="0" y="0" width="160" height="4" rx="2" fill="#10B981" />
+    <circle cx="28" cy="28" r="14" fill="#064e3b" stroke="#10B981" stroke-width="1.2" />
+    <text x="28" y="33" fill="#6EE7B7" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="800" text-anchor="middle">05</text>
+    <text x="50" y="32" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">RESTORE</text>
+
+    <text x="14" y="68" fill="#34D399" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">ANY MACHINE</text>
+    <text x="14" y="86" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">ChatGPT / Claude AI</text>
+    <text x="14" y="104" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Native Studio GUI</text>
+    <text x="14" y="122" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="11">Drive / Path remap</text>
+    <rect x="14" y="132" width="75" height="12" rx="3" fill="#064e3b" />
+    <text x="51.5" y="141" fill="#A7F3D0" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" text-anchor="middle">RESTORED</text>
+  </g>
+</svg>
