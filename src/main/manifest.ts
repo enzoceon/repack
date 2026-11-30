@@ -22,7 +22,7 @@ export class ManifestService {
       hostname: os.hostname(),
       username,
       architecture: os.arch(),
-      repackVersion: '1.3.0',
+      repackVersion: '1.4.0',
       scannedAt: new Date().toISOString(),
     };
   }
@@ -104,8 +104,8 @@ export class ManifestService {
     });
 
     return {
-      manifestVersion: '1.3.0',
-      repackVersion: '1.3.0',
+      manifestVersion: '1.4.0',
+      repackVersion: '1.4.0',
       createdAt: new Date().toISOString(),
       backupId,
       archiveTitle: archiveTitle || 'REPACK Complete Backup',

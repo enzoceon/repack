@@ -24,10 +24,18 @@ export class PackagerService {
   public cancelPackaging() {
     this.isCancelled = true;
     if (this.currentArchive) {
-      this.currentArchive.abort();
+      try {
+        this.currentArchive.abort();
+      } catch {
+        // ignore
+      }
     }
     if (this.currentOutputStream) {
-      this.currentOutputStream.destroy();
+      try {
+        this.currentOutputStream.destroy();
+      } catch {
+        // ignore
+      }
     }
     if (this.partialOutputPath) {
       try {
@@ -41,20 +49,34 @@ export class PackagerService {
   }
 
   /**
-   * Computes SHA-256 of a file using streaming I/O to avoid loading into memory
+   * Computes SHA-256 of a file using streaming I/O with resilient error handling
    */
   public async computeFileHash(filePath: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const hash = crypto.createHash('sha256');
-      const stream = fs.createReadStream(filePath);
-      stream.on('data', (chunk) => hash.update(chunk));
-      stream.on('end', () => resolve(hash.digest('hex')));
-      stream.on('error', (err) => reject(err));
+    return new Promise((resolve) => {
+      try {
+        if (!fs.existsSync(filePath)) {
+          return resolve('FILE_NOT_FOUND');
+        }
+        const hash = crypto.createHash('sha256');
+        const stream = fs.createReadStream(filePath);
+        stream.on('data', (chunk) => hash.update(chunk));
+        stream.on('end', () => resolve(hash.digest('hex')));
+        stream.on('error', () => {
+          try {
+            stream.destroy();
+          } catch {
+            // ignore
+          }
+          resolve('UNREADABLE_FILE');
+        });
+      } catch {
+        resolve('HASH_ERROR');
+      }
     });
   }
 
   /**
-   * Creates the final portable ZIP archive with real-time progress reporting
+   * Creates the final portable ZIP archive with real-time progress reporting & crash prevention
    */
   public async createPackage(
     filesToPackage: ScannedFile[],
@@ -68,8 +90,9 @@ export class PackagerService {
   }> {
     this.isCancelled = false;
     const startTime = Date.now();
+    let lastProgressTime = 0;
     const totalFiles = filesToPackage.length;
-    let totalBytes = filesToPackage.reduce((acc, f) => acc + f.size, 0);
+    const totalBytes = filesToPackage.reduce((acc, f) => acc + (f.size || 0), 0);
 
     const safeArchiveName = options.archiveName.endsWith('.zip')
       ? options.archiveName
@@ -79,12 +102,12 @@ export class PackagerService {
     const tempOutputPath = `${finalOutputPath}.tmp_${Date.now()}`;
     this.partialOutputPath = tempOutputPath;
 
-    // Ensure output directory exists
+    // Ensure output directory exists safely
     await fsPromises.mkdir(options.outputDirectory, { recursive: true });
 
     const progress: PackageProgress = {
       phase: 'preparing',
-      currentFile: 'Initializing package...',
+      currentFile: 'Initializing packaging engine...',
       filesProcessed: 0,
       totalFiles,
       bytesProcessed: 0,
@@ -111,25 +134,21 @@ export class PackagerService {
       }
 
       const file = filesToPackage[i];
-      try {
-        const hash = await this.computeFileHash(file.originalPath);
-        fileHashes.set(file.id, hash);
-        fileHashes.set(file.archivePath, hash);
-      } catch (err: any) {
-        // If file cannot be read, record fallback hash or throw
-        fileHashes.set(file.id, 'UNREADABLE_FILE');
-        fileHashes.set(file.archivePath, 'UNREADABLE_FILE');
-      }
+      const hash = await this.computeFileHash(file.originalPath);
+      fileHashes.set(file.id, hash);
+      fileHashes.set(file.archivePath, hash);
 
-      hashedBytes += file.size;
+      hashedBytes += file.size || 0;
 
-      // Report hash progress every 20 files
-      if (i % 20 === 0 || i === filesToPackage.length - 1) {
-        const elapsed = (Date.now() - startTime) / 1000;
+      // Throttle progress updates to ~60ms
+      const now = Date.now();
+      if (now - lastProgressTime >= 60 || i === filesToPackage.length - 1) {
+        lastProgressTime = now;
+        const elapsed = (now - startTime) / 1000;
         progress.filesProcessed = i + 1;
         progress.bytesProcessed = hashedBytes;
         progress.currentFile = `Hashing: ${file.fileName}`;
-        progress.percent = Math.round(((i + 1) / (totalFiles * 2)) * 100); // 0-50%
+        progress.percent = Math.round(((i + 1) / (Math.max(1, totalFiles) * 2)) * 100); // 0-50%
         progress.speedBps = elapsed > 0 ? Math.round(hashedBytes / elapsed) : 0;
         progress.elapsedSec = Math.round(elapsed);
         if (onProgress) onProgress(progress);
@@ -157,7 +176,7 @@ export class PackagerService {
 
     // Phase 3: Streaming ZIP compression
     progress.phase = 'compressing';
-    progress.currentFile = 'Starting ZIP compression engine...';
+    progress.currentFile = 'Starting streaming ZIP compression...';
     if (onProgress) onProgress(progress);
 
     const outputStream = fs.createWriteStream(tempOutputPath);
@@ -181,7 +200,8 @@ export class PackagerService {
       outputStream.on('error', (err) => reject(err));
       archive.on('error', (err) => reject(err));
       archive.on('warning', (err) => {
-        if (err.code !== 'ENOENT') reject(err);
+        console.warn(`[REPACK Archive Warning]: ${err.message}`);
+        // Do not fail the whole packaging on minor warnings
       });
 
       archive.on('entry', (entry) => {
@@ -208,7 +228,7 @@ export class PackagerService {
       archive.append(humanInstructionsMd, { name: 'RESTORE_INSTRUCTIONS.md' });
     }
 
-    // Add files to FILES/ directory
+    // Add files to FILES/ directory safely
     for (let i = 0; i < filesToPackage.length; i++) {
       if (this.isCancelled) {
         throw new Error('Packaging cancelled by user');
@@ -217,25 +237,31 @@ export class PackagerService {
       const file = filesToPackage[i];
 
       try {
-        archive.file(file.originalPath, { name: file.archivePath });
+        if (fs.existsSync(file.originalPath)) {
+          archive.file(file.originalPath, { name: file.archivePath });
+        } else {
+          console.warn(`File disappeared before packaging: ${file.originalPath}`);
+        }
       } catch (err: any) {
         console.warn(`Could not add file ${file.originalPath}: ${err.message}`);
       }
 
-      // Update progress
-      const elapsed = (Date.now() - compressionStartTime) / 1000;
-      const currentPercent = 50 + Math.round(((i + 1) / totalFiles) * 45); // 50-95%
-      progress.filesProcessed = i + 1;
-      progress.bytesProcessed = compressedBytesProcessed;
-      progress.currentFile = `Packaging: ${file.fileName}`;
-      progress.percent = Math.min(95, currentPercent);
-      progress.speedBps = elapsed > 0 ? Math.round(compressedBytesProcessed / elapsed) : 0;
-      progress.elapsedSec = Math.round((Date.now() - startTime) / 1000);
-      const remainingBytes = Math.max(0, totalBytes - compressedBytesProcessed);
-      progress.estimatedTimeRemainingSec =
-        progress.speedBps > 0 ? Math.round(remainingBytes / progress.speedBps) : 0;
+      // Update progress with throttling
+      const now = Date.now();
+      if (now - lastProgressTime >= 60 || i === filesToPackage.length - 1) {
+        lastProgressTime = now;
+        const elapsed = (now - compressionStartTime) / 1000;
+        const currentPercent = 50 + Math.round(((i + 1) / Math.max(1, totalFiles)) * 45); // 50-95%
+        progress.filesProcessed = i + 1;
+        progress.bytesProcessed = compressedBytesProcessed;
+        progress.currentFile = `Packaging: ${file.fileName}`;
+        progress.percent = Math.min(95, currentPercent);
+        progress.speedBps = elapsed > 0 ? Math.round(compressedBytesProcessed / elapsed) : 0;
+        progress.elapsedSec = Math.round((now - startTime) / 1000);
+        const remainingBytes = Math.max(0, totalBytes - compressedBytesProcessed);
+        progress.estimatedTimeRemainingSec =
+          progress.speedBps > 0 ? Math.round(remainingBytes / progress.speedBps) : 0;
 
-      if (i % 10 === 0 || i === filesToPackage.length - 1) {
         if (onProgress) onProgress(progress);
       }
     }
@@ -249,11 +275,18 @@ export class PackagerService {
     const { archiveSizeBytes } = await archivePromise;
 
     // Atomically rename temp file to final output path
-    if (fs.existsSync(finalOutputPath)) {
-      await fsPromises.unlink(finalOutputPath);
+    try {
+      if (fs.existsSync(finalOutputPath)) {
+        await fsPromises.unlink(finalOutputPath);
+      }
+      await fsPromises.rename(tempOutputPath, finalOutputPath);
+      this.partialOutputPath = null;
+    } catch (renameErr) {
+      // Fallback: copy and delete
+      await fsPromises.copyFile(tempOutputPath, finalOutputPath);
+      await fsPromises.unlink(tempOutputPath).catch(() => {});
+      this.partialOutputPath = null;
     }
-    await fsPromises.rename(tempOutputPath, finalOutputPath);
-    this.partialOutputPath = null;
 
     // Compute archive overall sha256 checksum
     const archiveChecksum = await this.computeFileHash(finalOutputPath);

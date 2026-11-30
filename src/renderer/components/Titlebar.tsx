@@ -41,7 +41,7 @@ export const Titlebar: React.FC<TitlebarProps> = () => {
           Pack Once. Restore Anywhere.
         </span>
         <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 font-mono font-medium">
-          v1.3.0
+          v1.4.0
         </span>
       </div>
 

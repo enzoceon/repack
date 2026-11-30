@@ -260,7 +260,7 @@ export const SettingsTab: React.FC = () => {
           </p>
 
           <div className="flex items-center space-x-4 pt-2 text-xs text-slate-500 font-mono">
-            <span>Version: 1.3.0 Stable</span>
+            <span>Version: 1.4.0 Stable</span>
             <span>Platform: Windows Desktop (x64)</span>
             <span>Theme Engine: Dynamic Dual-Theme</span>
           </div>

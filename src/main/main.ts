@@ -94,7 +94,9 @@ ipcMain.handle('scanner:start', async (_, rootPaths: string[], options: any) => 
   return scannerService.scanPaths(rootPaths, {
     ...options,
     onProgress: (stats, currentItem) => {
-      mainWindow?.webContents.send('scanner:progress', stats, currentItem);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('scanner:progress', stats, currentItem);
+      }
     },
   });
 });
@@ -107,7 +109,9 @@ ipcMain.handle('scanner:cancel', () => {
 // Packager IPC
 ipcMain.handle('packager:start', async (_, files: any[], projects: any[], options: PackageOptions) => {
   return packagerService.createPackage(files, projects, options, (progress) => {
-    mainWindow?.webContents.send('packager:progress', progress);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('packager:progress', progress);
+    }
   });
 });
 
@@ -123,7 +127,9 @@ ipcMain.handle('restorer:inspect', async (_, archivePath: string) => {
 
 ipcMain.handle('restorer:start', async (_, options: RestoreOptions) => {
   return restorerService.restoreArchive(options, (progress) => {
-    mainWindow?.webContents.send('restorer:progress', progress);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('restorer:progress', progress);
+    }
   });
 });
 

@@ -49,6 +49,14 @@ export const SelectionTab: React.FC<SelectionTabProps> = ({
   const [filterByDate, setFilterByDate] = useState(false);
   const [inspectedFileId, setInspectedFileId] = useState<string | null>(files.length > 0 ? files[0].id : null);
   const [copiedPath, setCopiedPath] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 100;
+
+  // Reset page when filters change
+  const handleFilterChange = (setter: () => void) => {
+    setter();
+    setCurrentPage(1);
+  };
 
   // Filtered files
   const filteredFiles = useMemo(() => {
@@ -70,6 +78,12 @@ export const SelectionTab: React.FC<SelectionTabProps> = ({
       return true;
     });
   }, [files, searchQuery, selectedCategory, onlySensitive, filterByDate, filterDate]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredFiles.length / pageSize));
+  const paginatedFiles = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredFiles.slice(start, start + pageSize);
+  }, [filteredFiles, currentPage, pageSize]);
 
   const selectedCount = files.filter((f) => f.selected).length;
   const selectedBytes = files
@@ -217,70 +231,119 @@ export const SelectionTab: React.FC<SelectionTabProps> = ({
 
       {/* Split-Pane File Browser & Live Inspector */}
       <div className="flex-1 flex gap-4 overflow-hidden">
-        {/* Left: Files Table List */}
-        <div className="flex-1 overflow-y-auto surface-card rounded-2xl border border-slate-200 dark:border-white/[0.08] divide-y divide-slate-100 dark:divide-white/[0.04]">
-          {filteredFiles.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 text-xs space-y-2">
-              <Info className="w-8 h-8 stroke-[1.5]" />
-              <span>No files match your current filter or search criteria</span>
-            </div>
-          ) : (
-            filteredFiles.map((file) => {
-              const isInspected = inspectedFile?.id === file.id;
-              return (
-                <div
-                  key={file.id}
-                  onClick={() => setInspectedFileId(file.id)}
-                  className={`px-4 py-2.5 flex items-center justify-between cursor-pointer transition-colors text-xs select-none ${
-                    isInspected
-                      ? 'bg-cyan-500/10 border-l-2 border-l-cyan-500'
-                      : file.selected
-                      ? 'hover:bg-slate-100/60 dark:hover:bg-white/[0.03] bg-slate-50/50 dark:bg-black/10'
-                      : 'opacity-50 hover:opacity-80 bg-slate-50 dark:bg-black/30'
-                  }`}
+        {/* Left: Files Table List with Pagination */}
+        <div className="flex-1 flex flex-col surface-card rounded-2xl border border-slate-200 dark:border-white/[0.08] overflow-hidden">
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.04]">
+            {filteredFiles.length === 0 ? (
+              <div className="h-64 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 text-xs space-y-2">
+                <Info className="w-8 h-8 stroke-[1.5]" />
+                <span>No files match your current filter or search criteria</span>
+              </div>
+            ) : (
+              paginatedFiles.map((file) => {
+                const isInspected = inspectedFile?.id === file.id;
+                return (
+                  <div
+                    key={file.id}
+                    onClick={() => setInspectedFileId(file.id)}
+                    className={`px-4 py-2.5 flex items-center justify-between cursor-pointer transition-colors text-xs select-none ${
+                      isInspected
+                        ? 'bg-cyan-500/10 border-l-2 border-l-cyan-500'
+                        : file.selected
+                        ? 'hover:bg-slate-100/60 dark:hover:bg-white/[0.03] bg-slate-50/50 dark:bg-black/10'
+                        : 'opacity-50 hover:opacity-80 bg-slate-50 dark:bg-black/30'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3 overflow-hidden flex-1 mr-4">
+                      <CustomCheckbox
+                        checked={file.selected}
+                        onChange={() => onToggleFile(file.id)}
+                      />
+
+                      <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] flex-shrink-0">
+                        {getCategoryIcon(file.category, file.isSensitive)}
+                      </div>
+
+                      <div className="overflow-hidden flex-1">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 truncate font-mono">
+                            {file.fileName}
+                          </span>
+                          {file.isSensitive && (
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-sans font-bold">
+                              SECRET
+                            </span>
+                          )}
+                          {file.projectName && (
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/10 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 font-mono">
+                              {file.projectName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate" title={file.originalPath}>
+                          {file.originalPath}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-4 flex-shrink-0 text-slate-500 dark:text-slate-400 font-mono text-[11px] tabular-nums">
+                      <span>
+                        {file.size > 1024 * 1024
+                          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+                          : `${Math.round(file.size / 1024)} KB`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* High-Performance Pagination Bar */}
+          {totalPages > 1 && (
+            <div className="p-2.5 px-4 bg-slate-100/70 dark:bg-black/30 border-t border-slate-200 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 select-none">
+              <span className="text-[11px]">
+                Showing {((currentPage - 1) * pageSize) + 1}–{Math.min(currentPage * pageSize, filteredFiles.length)} of <span className="text-slate-800 dark:text-slate-200 font-bold">{filteredFiles.length.toLocaleString()}</span> files
+              </span>
+
+              <div className="flex items-center space-x-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(1)}
+                  className="px-2 py-1 text-[11px] rounded bg-slate-200/60 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
-                  <div className="flex items-center space-x-3 overflow-hidden flex-1 mr-4">
-                    <CustomCheckbox
-                      checked={file.selected}
-                      onChange={() => onToggleFile(file.id)}
-                    />
-
-                    <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/[0.06] flex-shrink-0">
-                      {getCategoryIcon(file.category, file.isSensitive)}
-                    </div>
-
-                    <div className="overflow-hidden flex-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate font-mono">
-                          {file.fileName}
-                        </span>
-                        {file.isSensitive && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-sans font-bold">
-                            SECRET
-                          </span>
-                        )}
-                        {file.projectName && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/10 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 font-mono">
-                            {file.projectName}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate" title={file.originalPath}>
-                        {file.originalPath}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-4 flex-shrink-0 text-slate-500 dark:text-slate-400 font-mono text-[11px] tabular-nums">
-                    <span>
-                      {file.size > 1024 * 1024
-                        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-                        : `${Math.round(file.size / 1024)} KB`}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
+                  « First
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 text-[11px] rounded bg-slate-200/60 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                >
+                  ‹ Prev
+                </button>
+                <span className="px-2 text-[11px] font-bold text-slate-900 dark:text-white">
+                  Page {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 text-[11px] rounded bg-slate-200/60 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                >
+                  Next ›
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(totalPages)}
+                  className="px-2 py-1 text-[11px] rounded bg-slate-200/60 dark:bg-white/5 hover:bg-slate-300 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                >
+                  Last »
+                </button>
+              </div>
+            </div>
           )}
         </div>
 

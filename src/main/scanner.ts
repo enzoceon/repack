@@ -52,21 +52,39 @@ const DEFAULT_IGNORE_DIRS = new Set([
   '.dart_tool',
   'AppData\\Local\\Temp',
   '$Recycle.Bin',
+  '$RECYCLE.BIN',
   'System Volume Information',
   'Windows',
+  'Recovery',
 ]);
 
-// Windows protected system paths to avoid blindly scanning
-const PROTECTED_SYSTEM_PATHS = [
-  'C:\\Windows',
-  'C:\\Program Files',
-  'C:\\Program Files (x86)',
-  'C:\\ProgramData\\Microsoft',
-  'C:\\$Recycle.Bin',
-  'C:\\System Volume Information',
-  'C:\\pagefile.sys',
-  'C:\\hiberfil.sys',
-  'C:\\swapfile.sys',
+// Windows legacy junction names that create circular loops or throw EPERM
+const WINDOWS_JUNCTION_NAMES = new Set([
+  'application data',
+  'my documents',
+  'my music',
+  'my pictures',
+  'my videos',
+  'nethood',
+  'printhood',
+  'recent',
+  'sendto',
+  'start menu',
+  'templates',
+  'local settings',
+]);
+
+// System protected subdirectories to bypass across any drive
+const SYSTEM_DIR_PATTERNS = [
+  /^[a-zA-Z]:\\Windows(\\.*)?$/i,
+  /^[a-zA-Z]:\\\$Recycle\.Bin(\\.*)?$/i,
+  /^[a-zA-Z]:\\System Volume Information(\\.*)?$/i,
+  /^[a-zA-Z]:\\Recovery(\\.*)?$/i,
+  /^[a-zA-Z]:\\ProgramData\\Microsoft\\Windows(\\.*)?$/i,
+  /pagefile\.sys$/i,
+  /hiberfil\.sys$/i,
+  /swapfile\.sys$/i,
+  /DumpStack\.log(\.tmp)?$/i,
 ];
 
 export class ScannerService {
@@ -78,6 +96,19 @@ export class ScannerService {
   }
 
   /**
+   * Safely checks if a path matches protected system patterns across any mounted drive
+   */
+  public isProtectedSystemPath(testPath: string): boolean {
+    const normalized = path.normalize(testPath);
+    for (const pattern of SYSTEM_DIR_PATTERNS) {
+      if (pattern.test(normalized)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Discovers available logical drives on Windows
    */
   public async getAvailableDrives(): Promise<DriveInfo[]> {
@@ -85,7 +116,6 @@ export class ScannerService {
 
     try {
       if (process.platform === 'win32') {
-        // Query logical drives using wmic or powershell
         const { stdout } = await execAsync(
           'powershell -NoProfile -Command "Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID, VolumeName, Size, FreeSpace, DriveType | ConvertTo-Json -Compress"'
         );
@@ -95,13 +125,12 @@ export class ScannerService {
           const rawDrives = Array.isArray(parsed) ? parsed : [parsed];
 
           for (const d of rawDrives) {
-            // DriveType 3 is local fixed disk, 2 is removable, 4 is network
             if (d.DeviceID && (d.DriveType === 3 || d.DriveType === 2)) {
               const total = parseInt(d.Size || '0', 10);
               const free = parseInt(d.FreeSpace || '0', 10);
               drives.push({
                 letter: d.DeviceID,
-                label: d.VolumeName || (d.DeviceID === 'C:' ? 'System' : 'Local Disk'),
+                label: d.VolumeName || (d.DeviceID.toUpperCase() === 'C:' ? 'System' : 'Local Disk'),
                 totalBytes: total,
                 freeBytes: free,
                 usedBytes: Math.max(0, total - free),
@@ -112,8 +141,8 @@ export class ScannerService {
         }
       }
     } catch {
-      // Fallback: check C: and D: directly
-      for (const letter of ['C:', 'D:', 'E:']) {
+      // Fallback: check C: through F: directly
+      for (const letter of ['C:', 'D:', 'E:', 'F:']) {
         try {
           if (fsSync.existsSync(letter + '\\')) {
             drives.push({
@@ -146,7 +175,7 @@ export class ScannerService {
   }
 
   /**
-   * Common user directories on Windows (Desktop, Documents, Downloads, Pictures, Music, Videos, Projects, etc.)
+   * Common user directories on Windows
    */
   public getUserDefaultDirectories(): string[] {
     const home = process.env.USERPROFILE || process.env.HOME || 'C:\\Users\\Default';
@@ -321,10 +350,36 @@ export class ScannerService {
   }
 
   /**
-   * Scans an array of root paths with streaming progress and smart categorization
+   * De-duplicates and normalizes root scan paths
+   * (e.g. if C:\ and C:\Users are both passed, C:\Users is subsumed by C:\)
+   */
+  public normalizeRootPaths(paths: string[]): string[] {
+    const cleaned = paths
+      .map((p) => path.resolve(p))
+      .filter((p, index, self) => self.indexOf(p) === index);
+
+    // Sort by path length ascending so parents come first
+    cleaned.sort((a, b) => a.length - b.length);
+
+    const result: string[] = [];
+    for (const p of cleaned) {
+      const isSubsumed = result.some((parent) => {
+        const relative = path.relative(parent, p);
+        return !relative.startsWith('..') && !path.isAbsolute(relative);
+      });
+      if (!isSubsumed) {
+        result.push(p);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Scans an array of root paths with an iterative queue-based traversal.
+   * Completely immune to stack overflows, circular symlink loops, locked system files, and IPC flooding.
    */
   public async scanPaths(
-    rootPaths: string[],
+    rawRootPaths: string[],
     options: {
       excludePatterns?: string[];
       ignoreHeavyDirs?: boolean;
@@ -341,11 +396,12 @@ export class ScannerService {
     this.visitedRealPaths.clear();
 
     const startTime = Date.now();
+    let lastProgressReportTime = 0;
     const files: ScannedFile[] = [];
     const projectsMap = new Map<string, ProjectGroup>();
     const inaccessiblePaths: string[] = [];
     const ignoreHeavyDirs = options.ignoreHeavyDirs ?? true;
-    const maxDepth = options.maxDepth ?? 30;
+    const maxDepth = options.maxDepth ?? 35;
 
     const stats: ScanStats = {
       totalFilesFound: 0,
@@ -360,28 +416,90 @@ export class ScannerService {
     };
 
     let fileCounter = 0;
+    const rootPaths = this.normalizeRootPaths(rawRootPaths);
 
-    const processDirectory = async (dirPath: string, currentDepth: number, currentProject?: ProjectGroup) => {
-      if (this.isCancelled || currentDepth > maxDepth) return;
+    // Iterative queue item
+    interface QueueItem {
+      dirPath: string;
+      depth: number;
+      activeProject?: ProjectGroup;
+    }
 
-      // Avoid scanning system protected paths
-      for (const protectedPath of PROTECTED_SYSTEM_PATHS) {
-        if (dirPath.toLowerCase().startsWith(protectedPath.toLowerCase())) {
-          return;
+    const queue: QueueItem[] = [];
+
+    // Initialize queue from root paths
+    for (const root of rootPaths) {
+      if (this.isCancelled) break;
+      if (this.isProtectedSystemPath(root)) continue;
+
+      try {
+        const stat = await fs.stat(root);
+        if (stat.isDirectory()) {
+          queue.push({ dirPath: root, depth: 0 });
+        } else if (stat.isFile()) {
+          // Single standalone file selected
+          const { category, isSensitive, sensitiveReason } = this.classifyFile(root, path.basename(root), stat.size);
+          fileCounter++;
+          const normalized = path.resolve(root).replace(/\\/g, '/');
+          const driveMatch = normalized.match(/^([a-zA-Z]):\/(.*)$/);
+          const archivePath = driveMatch
+            ? `FILES/Drive_${driveMatch[1].toUpperCase()}/${driveMatch[2]}`
+            : `FILES/Root/${normalized.replace(/^\/+/, '')}`;
+
+          files.push({
+            id: `file_${fileCounter}`,
+            originalPath: root,
+            relativePath: path.basename(root),
+            archivePath,
+            fileName: path.basename(root),
+            extension: path.extname(root).toLowerCase(),
+            size: stat.size,
+            modifiedTime: stat.mtime.toISOString(),
+            category,
+            isSensitive,
+            sensitiveReason,
+            selected: true,
+            isExcluded: false,
+          });
+
+          stats.totalFilesFound++;
+          stats.totalBytesFound += stat.size;
+          stats.filesSelected++;
+          stats.bytesSelected += stat.size;
+          if (isSensitive) stats.sensitiveFilesFound++;
         }
+      } catch {
+        inaccessiblePaths.push(root);
+        stats.skippedInaccessibleCount++;
+      }
+    }
+
+    // Process directory queue iteratively (NO RECURSION = NO CALL STACK OVERFLOW)
+    while (queue.length > 0) {
+      if (this.isCancelled) break;
+
+      const current = queue.shift()!;
+      const { dirPath, depth } = current;
+      let activeProject = current.activeProject;
+
+      if (depth > maxDepth) continue;
+
+      // Protection: skip system-level paths
+      if (this.isProtectedSystemPath(dirPath)) {
+        continue;
       }
 
-      // Check loop / junction recursion
+      // Check loop / reparse point / junction recursion safely
       try {
         const real = await fs.realpath(dirPath);
-        if (this.visitedRealPaths.has(real)) {
-          return;
+        if (this.visitedRealPaths.has(real.toLowerCase())) {
+          continue;
         }
-        this.visitedRealPaths.add(real);
+        this.visitedRealPaths.add(real.toLowerCase());
       } catch {
         inaccessiblePaths.push(dirPath);
         stats.skippedInaccessibleCount++;
-        return;
+        continue;
       }
 
       let entries: fsSync.Dirent[];
@@ -390,13 +508,13 @@ export class ScannerService {
       } catch {
         inaccessiblePaths.push(dirPath);
         stats.skippedInaccessibleCount++;
-        return;
+        continue;
       }
 
+      // Detect project root
       const fileNames = new Set(entries.map((e) => e.name));
       const detectedType = this.detectProjectType(dirPath, fileNames);
 
-      let activeProject = currentProject;
       if (detectedType && !activeProject) {
         const projectName = path.basename(dirPath);
         activeProject = {
@@ -414,34 +532,66 @@ export class ScannerService {
         stats.projectsFound = projectsMap.size;
       }
 
-      // Process entries
+      // Process entries in current directory
       for (const entry of entries) {
         if (this.isCancelled) break;
 
-        const fullPath = path.join(dirPath, entry.name);
+        const entryName = entry.name;
+        const entryNameLower = entryName.toLowerCase();
 
-        if (entry.isDirectory()) {
-          // Check if we should skip heavy directories
-          if (ignoreHeavyDirs && DEFAULT_IGNORE_DIRS.has(entry.name)) {
+        // Skip well-known circular Windows legacy junctions
+        if (WINDOWS_JUNCTION_NAMES.has(entryNameLower)) {
+          continue;
+        }
+
+        const fullPath = path.join(dirPath, entryName);
+
+        // Check if directory or symbolic link
+        const isDir = entry.isDirectory();
+        const isSymlink = entry.isSymbolicLink();
+
+        if (isDir || isSymlink) {
+          // If heavy directory, skip
+          if (ignoreHeavyDirs && DEFAULT_IGNORE_DIRS.has(entryName)) {
             continue;
           }
 
-          // User custom exclusions
+          // User custom exclusion patterns
           if (options.excludePatterns && options.excludePatterns.some((pat) => fullPath.includes(pat))) {
             continue;
           }
 
-          await processDirectory(fullPath, currentDepth + 1, activeProject);
+          // If symlink or junction, resolve and verify target is not cyclic
+          if (isSymlink) {
+            try {
+              const target = await fs.realpath(fullPath);
+              const targetLower = target.toLowerCase();
+              if (this.visitedRealPaths.has(targetLower) || targetLower.startsWith(dirPath.toLowerCase())) {
+                continue; // Prevent infinite junction loops
+              }
+              const targetStat = await fs.stat(target);
+              if (!targetStat.isDirectory()) {
+                continue;
+              }
+            } catch {
+              continue; // Broken symlink or inaccessible junction
+            }
+          }
+
+          // Push child directory into iterative traversal queue
+          queue.push({
+            dirPath: fullPath,
+            depth: depth + 1,
+            activeProject,
+          });
         } else if (entry.isFile()) {
           try {
             const stat = await fs.stat(fullPath);
-            const { category, isSensitive, sensitiveReason } = this.classifyFile(fullPath, entry.name, stat.size);
+            const { category, isSensitive, sensitiveReason } = this.classifyFile(fullPath, entryName, stat.size);
 
             fileCounter++;
             const fileId = `file_${fileCounter}`;
 
-            // Generate clean archivePath preserving original drive and path
-            // e.g. C:\Users\user\Desktop\file.txt -> FILES/Drive_C/Users/user/Desktop/file.txt
             const normalized = path.resolve(fullPath).replace(/\\/g, '/');
             const driveMatch = normalized.match(/^([a-zA-Z]):\/(.*)$/);
             const archivePath = driveMatch
@@ -453,8 +603,8 @@ export class ScannerService {
               originalPath: fullPath,
               relativePath: path.relative(activeProject ? activeProject.rootPath : dirPath, fullPath),
               archivePath,
-              fileName: entry.name,
-              extension: path.extname(entry.name).toLowerCase(),
+              fileName: entryName,
+              extension: path.extname(entryName).toLowerCase(),
               size: stat.size,
               modifiedTime: stat.mtime.toISOString(),
               category,
@@ -483,13 +633,13 @@ export class ScannerService {
               activeProject.totalSize += stat.size;
             }
 
-            // Report progress every 50 files
-            if (fileCounter % 50 === 0) {
-              stats.elapsedMs = Date.now() - startTime;
+            // High-performance progress throttling (~60ms) to prevent IPC flooding
+            const now = Date.now();
+            if (options.onProgress && now - lastProgressReportTime >= 60) {
+              lastProgressReportTime = now;
+              stats.elapsedMs = now - startTime;
               stats.currentDirectory = dirPath;
-              if (options.onProgress) {
-                options.onProgress(stats, fullPath);
-              }
+              options.onProgress(stats, fullPath);
             }
           } catch {
             inaccessiblePaths.push(fullPath);
@@ -497,53 +647,15 @@ export class ScannerService {
           }
         }
       }
-    };
-
-    for (const root of rootPaths) {
-      if (this.isCancelled) break;
-      try {
-        const rootStat = await fs.stat(root);
-        if (rootStat.isDirectory()) {
-          await processDirectory(root, 0);
-        } else if (rootStat.isFile()) {
-          // Single file selection
-          const { category, isSensitive, sensitiveReason } = this.classifyFile(root, path.basename(root), rootStat.size);
-          fileCounter++;
-          const normalized = path.resolve(root).replace(/\\/g, '/');
-          const driveMatch = normalized.match(/^([a-zA-Z]):\/(.*)$/);
-          const archivePath = driveMatch
-            ? `FILES/Drive_${driveMatch[1].toUpperCase()}/${driveMatch[2]}`
-            : `FILES/Root/${normalized.replace(/^\/+/, '')}`;
-
-          files.push({
-            id: `file_${fileCounter}`,
-            originalPath: root,
-            relativePath: path.basename(root),
-            archivePath,
-            fileName: path.basename(root),
-            extension: path.extname(root).toLowerCase(),
-            size: rootStat.size,
-            modifiedTime: rootStat.mtime.toISOString(),
-            category,
-            isSensitive,
-            sensitiveReason,
-            selected: true,
-            isExcluded: false,
-          });
-
-          stats.totalFilesFound++;
-          stats.totalBytesFound += rootStat.size;
-          stats.filesSelected++;
-          stats.bytesSelected += rootStat.size;
-        }
-      } catch {
-        inaccessiblePaths.push(root);
-        stats.skippedInaccessibleCount++;
-      }
     }
 
     stats.elapsedMs = Date.now() - startTime;
     stats.isScanning = false;
+
+    // Send final progress update
+    if (options.onProgress) {
+      options.onProgress(stats, 'Scan complete');
+    }
 
     return {
       files,

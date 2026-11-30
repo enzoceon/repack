@@ -78,7 +78,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
               REPACK
             </h1>
             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-              v1.3.0
+              v1.4.0
             </span>
           </div>
           <p className="text-xs text-slate-400 font-medium tracking-wide">

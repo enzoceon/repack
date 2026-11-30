@@ -95,7 +95,7 @@ describe('REPACK Core System Tests', () => {
       1024
     );
 
-    expect(manifest.manifestVersion).toBe('1.3.0');
+    expect(manifest.manifestVersion).toBe('1.4.0');
     expect(manifest.files.length).toBe(scanResult.files.length);
     expect(manifest.sourceSystem.os).toBeDefined();
 
@@ -133,7 +133,7 @@ describe('REPACK Core System Tests', () => {
 
     // Step B: Inspect Archive
     const inspection = await restorer.inspectArchive(pkgResult.outputPath);
-    expect(inspection.manifest.manifestVersion).toBe('1.3.0');
+    expect(inspection.manifest.manifestVersion).toBe('1.4.0');
     expect(inspection.manifest.files.length).toBe(scanResult.files.length);
     expect(inspection.integrity).toBeDefined();
     expect(inspection.aiPrompt).toBeDefined();
@@ -155,8 +155,19 @@ describe('REPACK Core System Tests', () => {
 
     // Step D: Verify restored content on disk
     const restoredReadme = path.join(restoreDir, path.basename(testDir), 'README.md');
-    // Note: depending on relative path, let's verify files exist in restoreDir
     const restoredEntries = fs.readdirSync(restoreDir);
     expect(restoredEntries.length).toBeGreaterThan(0);
+  });
+
+  it('6. Scanner normalizes root paths and detects system protected paths', () => {
+    const raw = ['C:\\Users\\user', 'C:\\Users\\user\\Desktop', 'C:\\Users\\user'];
+    const normalized = scanner.normalizeRootPaths(raw);
+    expect(normalized.length).toBe(1);
+    expect(normalized[0]).toBe(path.resolve('C:\\Users\\user'));
+
+    expect(scanner.isProtectedSystemPath('C:\\Windows')).toBe(true);
+    expect(scanner.isProtectedSystemPath('D:\\$Recycle.Bin')).toBe(true);
+    expect(scanner.isProtectedSystemPath('E:\\System Volume Information')).toBe(true);
+    expect(scanner.isProtectedSystemPath('C:\\Users\\user\\Projects')).toBe(false);
   });
 });

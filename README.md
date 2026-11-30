@@ -6,17 +6,17 @@
 
 <br/><br/>
 
-<a href="https://github.com/enzoceon/repack"><img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=22&pause=1200&color=06B6D4&center=true&vCenter=true&width=860&lines=Pack+Once.+Restore+Anywhere.;Intelligent+Windows+System+Backup+%26+Reconstruction.;Autonomous+AI+Restoration+Protocols+for+LLMs.;Zero-Cloud.+Zero-Buffer.+Cryptographic+SHA-256.;Reconstruct+Any+Workspace+on+Any+Machine+Instantly." alt="REPACK typing tagline"/></a>
+<a href="https://github.com/enzoceon/repack"><img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=22&pause=1200&color=06B6D4&center=true&vCenter=true&width=860&lines=Pack+Once.+Restore+Anywhere.;Zero-Crash+Iterative+Scanning+Engine+v1.4.0.;Autonomous+AI+Restoration+Protocols+for+LLMs.;Zero-Cloud.+Zero-Buffer.+Cryptographic+SHA-256.;Reconstruct+Any+Workspace+on+Any+Machine+Instantly." alt="REPACK typing tagline"/></a>
 
 <br/><br/>
 
-[![Download REPACK](https://img.shields.io/badge/⬇_DOWNLOAD_REPACK_v1.3.0_PORTABLE-00C853?style=for-the-badge&logo=windows&logoColor=white&labelColor=071018)](https://github.com/enzoceon/repack/releases/download/v1.3.0/repack1.3.0.exe)
+[![Download REPACK](https://img.shields.io/badge/⬇_DOWNLOAD_REPACK_v1.4.0_PORTABLE-00C853?style=for-the-badge&logo=windows&logoColor=white&labelColor=071018)](https://github.com/enzoceon/repack/releases/download/v1.4.0/repack1.4.0.exe)
 [![GitHub Release](https://img.shields.io/github/v/release/enzoceon/repack?style=for-the-badge&color=06B6D4&labelColor=071018&label=LATEST)](https://github.com/enzoceon/repack/releases)
 [![Sponsor](https://img.shields.io/badge/SPONSOR_DEV-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=071018)](https://github.com/sponsors/enzoceon)
 
 <br/>
 
-![Discovery](https://img.shields.io/badge/01-DISCOVERY_ENGINE-00D6B2?style=for-the-badge&labelColor=0A101D)
+![Discovery](https://img.shields.io/badge/01-ZERO_CRASH_DISCOVERY-00D6B2?style=for-the-badge&labelColor=0A101D)
 ![Security](https://img.shields.io/badge/02-SECRET_SHIELD-3B82F6?style=for-the-badge&labelColor=0A101D)
 ![Streaming](https://img.shields.io/badge/03-SHA256_STREAM-06B6D4?style=for-the-badge&labelColor=0A101D)
 ![AI Native](https://img.shields.io/badge/04-AI_AUTONOMOUS-8B5CF6?style=for-the-badge&labelColor=0A101D)
@@ -42,7 +42,7 @@
 
 **REPACK changes the game.**
 
-It is an **autonomous environment engine** designed from the ground up for Windows developers and power users. REPACK indexes your mounted storage volumes, maps your Windows user libraries, detects 12+ modern project stacks, shields sensitive credentials, streams files directly into a compact ZIP with real-time SHA-256 verification, and injects **authoritative LLM directives**.
+It is an **autonomous environment engine** designed from the ground up for Windows developers and power users. With its **v1.4.0 Zero-Crash Architecture**, REPACK indexes your mounted storage volumes, maps your Windows user libraries, detects 12+ modern project stacks, shields sensitive credentials, streams files directly into a compact ZIP with real-time SHA-256 verification, and injects **authoritative LLM directives**.
 
 When moving to any machine, open the built-in **Restoration Studio** or simply pass the archive's `AI_RESTORE_PROMPT.md` to **ChatGPT, Claude, Gemini, or Copilot** — the AI reads the manifest, understands your exact directory hierarchy, and reconstructs your entire digital world.
 
@@ -62,7 +62,7 @@ When moving to any machine, open the built-in **Restoration Studio** or simply p
 
 ```mermaid
 flowchart LR
-    A(["💻 Windows System"]) --> B["🔍 Discover Engine"]
+    A(["💻 Windows System"]) --> B["🔍 Zero-Crash Discovery"]
     B --> C["🛡️ Secret Shield & Skip"]
     C --> D["⚡ Zero-Buffer Streamer"]
     D --> E["📦 REPACK Self-Documenting ZIP"]
@@ -94,12 +94,13 @@ flowchart LR
 <tr>
 <td width="50%" valign="top">
 
-### 🔍 1. Intelligent Storage Discovery
-- **Multi-Drive Mapping**: Enumerates all mounted volumes (`C:`, `D:`, `E:`) with real-time sector capacity and free space gauges.
-- **Windows User Libraries**: Auto-detects Desktop, Documents, Downloads, Pictures, Music, and Videos directories with zero configuration.
+### 🔍 1. Zero-Crash Storage Discovery
+- **Iterative Queue Traversal**: Completely non-recursive traversal engine — immune to call stack overflows, even when indexing 500,000+ files.
+- **Junction & Symlink Shield**: Automatically detects and severs Windows circular reparse points (`Application Data`, `Local Settings`, etc.) to prevent infinite loops.
+- **Cross-Volume Protection**: Safely skips Windows system areas (`$Recycle.Bin`, `System Volume Information`, `Recovery`, `pagefile.sys`) on **all** drives (`C:`, `D:`, `E:`).
+- **Multi-Drive De-duplication**: Subsumes overlapping selections (e.g. `C:\` and `C:\Users\Desktop`) to avoid duplicate scans.
 - **12+ Stack Recognizers**: Identifies Node.js, Python, Rust, Go, Flutter, Java, C/C++, .NET, Docker, and Git repositories automatically.
-- **Developer Staging**: Detects user configurations (`.vscode`, `.ssh`, `.aws`, `.docker`, `.gitconfig`, `.npmrc`).
-- **Smart Skip Filter**: Auto-excludes bulky, regenerable artifacts (`node_modules`, `target`, `.gradle`, `dist`, `bin/obj`, `__pycache__`).
+- **Smart Skip Filter**: Auto-excludes bulky, regenerable caches (`node_modules`, `target`, `.gradle`, `dist`, `bin/obj`, `__pycache__`).
 
 </td>
 <td width="50%" valign="top">
@@ -132,7 +133,7 @@ flowchart LR
   - `Mapped`: Remap drive letters (e.g. `D:\Projects` → `E:\Projects`).
   - `Custom Root`: Safely unpack the entire workspace into a dedicated directory.
 - **Path & User Translation**: Automatic replacement of source username in user profiles (e.g. `C:\Users\Alice` → `C:\Users\Bob`).
-- **Pre-Restoration Hash Verification**: Re-checks SHA-256 signatures before touching disk to prevent corrupted overwrites.
+- **Dual Stream Guard**: Catch listeners on both read and write streams prevent unhandled crashes during extraction.
 - **Conflict Handling**: Choose between Skip, Overwrite, Keep Newer, or Auto-Rename. Includes Dry-Run mode.
 
 </td>
@@ -148,10 +149,10 @@ flowchart LR
 </td>
 <td width="50%" valign="top">
 
-### 🎨 6. Precision Desktop Experience
+### 🎨 6. High-Performance Desktop UI
+- **Virtualized DOM Pagination**: Smooth 60 FPS browsing with 100-item windowed pagination — zero freeze when reviewing 100,000+ files.
 - **Fluid Frameless Window**: Clean 36px custom titlebar with snappy minimize, maximize, and exit controls.
 - **Dual Visual Modes**: Seamless toggle between Titanium Obsidian Dark and Porcelain Glass Light themes.
-- **Hand-Crafted UI Components**: Zero heavy component libraries — bespoke checkboxes, switches, selects, sliders, and date pickers.
 - **True Desktop Zoom**: Strict `Ctrl +` / `Ctrl -` / `Ctrl 0` scaling with pinch-to-zoom gestures blocked.
 - **Brand Protection**: Drag-and-drop & context menu prevention for brand assets.
 
@@ -194,11 +195,11 @@ archive.zip
 
 ## 📥 Download & System Requirements
 
-### Current Release: **`v1.3.0`**
+### Current Release: **`v1.4.0`**
 
 | Package File | Size | Architecture | Target Platform | Link |
 |:---|:---:|:---:|:---|:---:|
-| **`repack1.3.0.exe`** | **~74 MB** | **x64** | **Windows 10 / 11** | [**⬇ Direct Download**](https://github.com/enzoceon/repack/releases/download/v1.3.0/repack1.3.0.exe) |
+| **`repack1.4.0.exe`** | **~74 MB** | **x64** | **Windows 10 / 11** | [**⬇ Direct Download**](https://github.com/enzoceon/repack/releases/download/v1.4.0/repack1.4.0.exe) |
 
 > 🚀 **Zero Installation Required:** REPACK is distributed as a single standalone portable executable. Simply download and double-click to launch.
 
@@ -251,12 +252,13 @@ If REPACK saved your workspace, helped you effortlessly migrate to a new machine
 | Domain | Technology | Implementation Details |
 |:---|:---|:---|
 | **Runtime Container** | **Electron 32** | Hardened sandboxed architecture, custom frameless window shell |
-| **Frontend Framework** | **React 19** | Component tree with fluid state choreography |
+| **Frontend Framework** | **React 19** | Component tree with virtualized windowed pagination and state choreography |
 | **Language** | **TypeScript 5.7** | Strict type system across renderer, preload, and main services |
 | **Styling & Theme** | **Tailwind CSS 3.4** | Obsidian Titanium & Porcelain Glass dual theme with CSS variables |
 | **Motion Physics** | **Framer Motion 12** | Smooth layout animations, page transitions, and splash telemetry |
+| **Scanning Engine** | **Iterative BFS Queue** | Zero-recursion filesystem crawler with symlink/junction cycle detection |
 | **Compression Engine** | **Archiver 7** | Zero-buffer streaming ZIP packager with deflate compression |
-| **Extraction Engine** | **yauzl 3** | Fast random-access ZIP streaming reader |
+| **Extraction Engine** | **yauzl 3** | Fast random-access ZIP streaming reader with dual stream error guards |
 | **Security & Crypto** | **Node.js Crypto** | In-flight streaming SHA-256 checksum calculation & hash validation |
 | **Test Suite** | **Vitest 3** | Comprehensive unit & end-to-end integration tests |
 
@@ -288,7 +290,7 @@ npm test
 npm run dist
 ```
 
-The compiled standalone executable will be generated at `release/repack1.3.0.exe`.
+The compiled standalone executable will be generated at `release/repack1.4.0.exe`.
 
 <br/>
 

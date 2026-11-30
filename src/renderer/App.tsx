@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Titlebar } from './components/Titlebar';
 import { Sidebar } from './components/Sidebar';
@@ -268,10 +268,20 @@ export const App: React.FC = () => {
     setIsRestoring(false);
   };
 
-  const selectedCount = files.filter((f) => f.selected).length;
-  const totalSizeMb = files
-    .filter((f) => f.selected)
-    .reduce((sum, f) => sum + f.size, 0) / (1024 * 1024);
+  const { selectedCount, totalSizeMb } = useMemo(() => {
+    let count = 0;
+    let bytes = 0;
+    for (const f of files) {
+      if (f.selected) {
+        count++;
+        bytes += f.size || 0;
+      }
+    }
+    return {
+      selectedCount: count,
+      totalSizeMb: bytes / (1024 * 1024),
+    };
+  }, [files]);
 
   return (
     <>

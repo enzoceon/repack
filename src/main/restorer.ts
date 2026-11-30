@@ -24,11 +24,22 @@ export class RestorerService {
    */
   public async computeFileHash(filePath: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const hash = crypto.createHash('sha256');
-      const stream = fs.createReadStream(filePath);
-      stream.on('data', (chunk) => hash.update(chunk));
-      stream.on('end', () => resolve(hash.digest('hex')));
-      stream.on('error', (err) => reject(err));
+      try {
+        const hash = crypto.createHash('sha256');
+        const stream = fs.createReadStream(filePath);
+        stream.on('data', (chunk) => hash.update(chunk));
+        stream.on('end', () => resolve(hash.digest('hex')));
+        stream.on('error', (err) => {
+          try {
+            stream.destroy();
+          } catch {
+            // ignore
+          }
+          reject(err);
+        });
+      } catch (err) {
+        reject(err);
+      }
     });
   }
 
@@ -73,6 +84,9 @@ export class RestorerService {
 
               let chunks: Buffer[] = [];
               readStream.on('data', (chunk) => chunks.push(chunk));
+              readStream.on('error', () => {
+                zipfile.readEntry();
+              });
               readStream.on('end', () => {
                 const content = Buffer.concat(chunks).toString('utf-8');
                 if (entryName === 'RESTORE_MANIFEST.json') manifestStr = content;
@@ -126,7 +140,6 @@ export class RestorerService {
   ): string {
     // Mode 1: Custom destination root (e.g. C:\Restored_Files)
     if (options.destinationMode === 'custom' && options.customDestinationRoot) {
-      // Clean archivePath: strip FILES/
       const cleanRel = archivePath.replace(/^FILES\//, '').replace(/\//g, path.sep);
       return path.join(options.customDestinationRoot, cleanRel);
     }
@@ -151,10 +164,8 @@ export class RestorerService {
         const driveRegex = new RegExp(`^${origDrive}`, 'i');
         if (driveRegex.test(resolved)) {
           if (mappedTarget.length === 2 && mappedTarget.endsWith(':')) {
-            // Direct drive swap: D:\path -> E:\path
             resolved = resolved.replace(driveRegex, mappedTarget);
           } else {
-            // Mapped to folder: D:\path -> C:\Restored_D\path
             const pathAfterDrive = resolved.replace(driveRegex, '').replace(/^[\\\/]+/, '');
             resolved = path.join(mappedTarget, pathAfterDrive);
           }
@@ -177,13 +188,12 @@ export class RestorerService {
 
     const { manifest, integrity } = await this.inspectArchive(options.archivePath);
 
-    // Filter files if subset selected
     const filesToRestore = options.selectedFileIds
       ? manifest.files.filter((f) => options.selectedFileIds?.includes(f.id))
       : manifest.files;
 
     const totalFiles = filesToRestore.length;
-    let totalBytes = filesToRestore.reduce((acc, f) => acc + f.size, 0);
+    let totalBytes = filesToRestore.reduce((acc, f) => acc + (f.size || 0), 0);
 
     const progress: RestoreProgress = {
       phase: 'validating',
@@ -207,13 +217,11 @@ export class RestorerService {
     const errors: Array<{ path: string; error: string }> = [];
     const integrityErrors: string[] = [];
 
-    // Map archivePath -> file record
     const fileLookup = new Map<string, (typeof manifest.files)[0]>();
     for (const f of filesToRestore) {
       fileLookup.set(f.archivePath, f);
     }
 
-    // Step: Extract & Restore stream
     progress.phase = 'restoring';
     progress.currentFile = 'Opening archive for extraction...';
     if (onProgress) onProgress(progress);
@@ -226,7 +234,11 @@ export class RestorerService {
 
         zipfile.on('entry', async (entry) => {
           if (this.isCancelled) {
-            zipfile.close();
+            try {
+              zipfile.close();
+            } catch {
+              // ignore
+            }
             return reject(new Error('Restoration cancelled by user'));
           }
 
@@ -234,7 +246,6 @@ export class RestorerService {
           const fileRecord = fileLookup.get(archiveEntryPath);
 
           if (!fileRecord) {
-            // Not a selected file or metadata file, advance
             zipfile.readEntry();
             return;
           }
@@ -249,7 +260,6 @@ export class RestorerService {
           // Path traversal safety check (Zip Slip vulnerability guard)
           const resolvedPath = path.resolve(targetDestination);
 
-          // Check conflict
           let shouldWrite = true;
           let writeDestination = resolvedPath;
 
@@ -307,7 +317,6 @@ export class RestorerService {
           }
 
           if (options.dryRun) {
-            // Dry run only
             progress.filesRestored++;
             progress.bytesRestored += fileRecord.size;
             progress.currentFile = `[Dry Run] -> ${writeDestination}`;
@@ -325,7 +334,7 @@ export class RestorerService {
             return;
           }
 
-          // Open stream and write file
+          // Open stream and write file with robust error handling on BOTH streams
           zipfile.openReadStream(entry, async (streamErr, readStream) => {
             if (streamErr || !readStream) {
               errors.push({ path: resolvedPath, error: streamErr?.message || 'Read stream error' });
@@ -334,11 +343,23 @@ export class RestorerService {
               return;
             }
 
+            readStream.on('error', (rErr) => {
+              errors.push({ path: writeDestination, error: `Zip stream error: ${rErr.message}` });
+              progress.filesFailed++;
+              zipfile.readEntry();
+            });
+
             try {
-              // Ensure directory exists
               await fsPromises.mkdir(path.dirname(writeDestination), { recursive: true });
 
               const writeStream = fs.createWriteStream(writeDestination);
+
+              writeStream.on('error', (wErr) => {
+                errors.push({ path: writeDestination, error: `Disk write error: ${wErr.message}` });
+                progress.filesFailed++;
+                zipfile.readEntry();
+              });
+
               readStream.pipe(writeStream);
 
               writeStream.on('finish', async () => {
@@ -371,12 +392,6 @@ export class RestorerService {
                 this.updateProgressMetrics(progress, startTime, totalFiles, totalBytes);
                 if (onProgress) onProgress(progress);
 
-                zipfile.readEntry();
-              });
-
-              writeStream.on('error', (wErr) => {
-                errors.push({ path: writeDestination, error: wErr.message });
-                progress.filesFailed++;
                 zipfile.readEntry();
               });
             } catch (mkdirErr: any) {
@@ -427,7 +442,7 @@ export class RestorerService {
   ) {
     const elapsed = (Date.now() - startTime) / 1000;
     const processed = progress.filesRestored + progress.filesSkipped + progress.filesFailed;
-    progress.percent = Math.min(100, Math.round((processed / totalFiles) * 100));
+    progress.percent = Math.min(100, Math.round((processed / Math.max(1, totalFiles)) * 100));
     progress.speedBps = elapsed > 0 ? Math.round(progress.bytesRestored / elapsed) : 0;
     progress.elapsedSec = Math.round(elapsed);
     const remainingBytes = Math.max(0, totalBytes - progress.bytesRestored);
